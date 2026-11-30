@@ -40,7 +40,8 @@ clipboard-paste-protection = false
 macos-option-as-alt = false
 bell-features = no-audio,border,attention
 term = xterm-256color
-working-directory = home
+working-directory = ~/projects/pg
+tab-inherit-working-directory = false
 
 # Keys (Ghostty already maps cmd+left/right/backspace and opt+left/right like iTerm)
 keybind = shift+enter=text:\n
