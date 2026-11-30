@@ -8,6 +8,7 @@ An opinionated setup for bootstrapping a new Mac.
 - `zsh/` — shell config (zshrc, custom oh-my-zsh theme, git-prompt, ripgreprc), symlinked into place so edits show up in `git diff`
 - `agents/` — Claude Code and Codex config, symlinked into place: `AGENTS.md` (becomes `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`), `jev/` (`~/.claude/jev`), and `skills/` (each skill linked into `~/.claude/skills/` and `~/.codex/skills/`)
 - `vscode/` — VS Code settings + keybindings (backup alongside VS Code Settings Sync)
+- `ghostty/` — Ghostty config, symlinked into `~/Library/Application Support/com.mitchellh.ghostty/`
 - `iterm/` — iTerm2 preferences
 - `clocker/` — Clocker preferences (timezone list; no cloud sync exists for it)
 - `chrome/` — curated Chrome bookmarks, merged into the bookmarks bar (or import `bookmarks.html` via chrome://bookmarks), plus `search-shortcuts.tsv` documenting site-search keywords (restore by hand at chrome://settings/searchEngines — they live in Chrome Sync, not on disk here)
@@ -24,7 +25,7 @@ An opinionated setup for bootstrapping a new Mac.
 
 The script installs Xcode Command Line Tools and Homebrew if missing, runs
 `brew bundle`, sets up nvm/Node, oh-my-zsh, git + an SSH key, restores VS Code
-settings, and applies macOS defaults.
+settings, links the Ghostty config, and applies macOS defaults.
 
 ## Post-run todos
 
