@@ -6,7 +6,7 @@ font-size = 12
 
 # iTerm2 default color palette
 background = #000000
-foreground = #bbbbbb
+foreground = #dddddd
 cursor-color = #bbbbbb
 cursor-text = #ffffff
 selection-background = #b5d5ff
@@ -43,8 +43,8 @@ term = xterm-256color
 working-directory = ~/projects/pg
 tab-inherit-working-directory = false
 
-# Selected pane: dim the others harder and draw a visible divider
-unfocused-split-opacity = 0.45
+# Selected pane: dim the others and draw a visible divider
+unfocused-split-opacity = 0.7
 split-divider-color = #555555
 
 # Keys (Ghostty already maps cmd+left/right/backspace and opt+left/right like iTerm)
