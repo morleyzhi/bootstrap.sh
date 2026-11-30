@@ -44,7 +44,7 @@ working-directory = ~/projects/pg
 tab-inherit-working-directory = false
 
 # Selected pane: dim the others and draw a visible divider
-unfocused-split-opacity = 0.7
+unfocused-split-opacity = 0.575
 split-divider-color = #555555
 
 # Keys (Ghostty already maps cmd+left/right/backspace and opt+left/right like iTerm)
