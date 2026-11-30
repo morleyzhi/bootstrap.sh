@@ -101,6 +101,14 @@ link zsh/git-prompt.zsh ~/.zsh/git-prompt.zsh
 link zsh/morley-new.zsh-theme ~/.oh-my-zsh/custom/themes/morley-new.zsh-theme
 
 # --------------------------------------------------------------------------
+# Ghostty config (symlinked from ghostty/ so edits show up in git)
+# --------------------------------------------------------------------------
+echo_ok "Linking Ghostty config..."
+GHOSTTY_DIR="$HOME/Library/Application Support/com.mitchellh.ghostty"
+mkdir -p "$GHOSTTY_DIR"
+link ghostty/config.ghostty "$GHOSTTY_DIR/config.ghostty"
+
+# --------------------------------------------------------------------------
 # Claude Code + Codex: shared AGENTS.md, Jev scripts, and skills (symlinked from agents/)
 # --------------------------------------------------------------------------
 echo_ok "Linking Claude Code and Codex config..."

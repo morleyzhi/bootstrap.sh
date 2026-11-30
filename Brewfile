@@ -35,6 +35,7 @@ brew "agent-browser"
 
 # Essentials
 cask "1password"
+cask "ghostty"
 cask "iterm2"
 cask "rectangle"          # window management (replaced SizeUp)
 cask "caffeine"

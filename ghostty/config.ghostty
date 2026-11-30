@@ -1,0 +1,54 @@
+# Ported from iTerm2 "Default" profile.
+
+# Font
+font-family = Monaco
+font-size = 12
+
+# iTerm2 default color palette
+background = #000000
+foreground = #bbbbbb
+cursor-color = #bbbbbb
+cursor-text = #ffffff
+selection-background = #b5d5ff
+selection-foreground = #000000
+bold-is-bright = true
+palette = 0=#000000
+palette = 1=#bb0000
+palette = 2=#00bb00
+palette = 3=#bbbb00
+palette = 4=#0000bb
+palette = 5=#bb00bb
+palette = 6=#00bbbb
+palette = 7=#bbbbbb
+palette = 8=#555555
+palette = 9=#ff5555
+palette = 10=#55ff55
+palette = 11=#ffff55
+palette = 12=#5555ff
+palette = 13=#ff55ff
+palette = 14=#55ffff
+palette = 15=#ffffff
+
+# Behavior
+cursor-style-blink = false
+background-opacity = 1
+scrollback-limit = 100000000
+confirm-close-surface = false
+clipboard-read = allow
+clipboard-write = allow
+clipboard-paste-protection = false
+macos-option-as-alt = false
+bell-features = no-audio,border,attention
+term = xterm-256color
+working-directory = home
+
+# Keys (Ghostty already maps cmd+left/right/backspace and opt+left/right like iTerm)
+keybind = shift+enter=text:\n
+keybind = super+enter=text:\n
+keybind = alt+backspace=text:\x1b\x7f
+keybind = super+arrow_up=scroll_page_lines:-1
+keybind = super+arrow_down=scroll_page_lines:1
+keybind = shift+page_up=scroll_page_up
+keybind = shift+page_down=scroll_page_down
+keybind = super+shift+arrow_left=move_tab:-1
+keybind = super+shift+arrow_right=move_tab:1
