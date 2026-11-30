@@ -38,7 +38,7 @@ clipboard-read = allow
 clipboard-write = allow
 clipboard-paste-protection = false
 macos-option-as-alt = false
-bell-features = no-audio,border,attention
+bell-features = no-audio,attention
 term = xterm-256color
 working-directory = ~/projects/pg
 tab-inherit-working-directory = false
@@ -57,3 +57,20 @@ keybind = shift+page_up=scroll_page_up
 keybind = shift+page_down=scroll_page_down
 keybind = super+shift+arrow_left=move_tab:-1
 keybind = super+shift+arrow_right=move_tab:1
+
+# Every tab and split runs inside tmux so sessions survive Ghostty restarts
+command = /Users/morley/.local/bin/ghostty-tmux
+window-save-state = always
+copy-on-select = clipboard
+# Split keys act on tmux panes (C-b prefix), since the 6-up lives in one tmux window
+keybind = super+d=text:\x02\x25
+keybind = super+shift+d=text:\x02\x22
+keybind = super+alt+arrow_up=text:\x02\x1b[A
+keybind = super+alt+arrow_down=text:\x02\x1b[B
+keybind = super+alt+arrow_right=text:\x02\x1b[C
+keybind = super+alt+arrow_left=text:\x02\x1b[D
+keybind = super+bracket_right=text:\x02o
+keybind = super+bracket_left=text:\x02O
+keybind = super+w=text:\x02X
+keybind = super+shift+enter=text:\x02z
+keybind = super+ctrl+equal=text:\x02E
