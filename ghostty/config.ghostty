@@ -43,6 +43,10 @@ term = xterm-256color
 working-directory = ~/projects/pg
 tab-inherit-working-directory = false
 
+# Selected pane: dim the others harder and draw a visible divider
+unfocused-split-opacity = 0.45
+split-divider-color = #555555
+
 # Keys (Ghostty already maps cmd+left/right/backspace and opt+left/right like iTerm)
 keybind = shift+enter=text:\n
 keybind = super+enter=text:\n
