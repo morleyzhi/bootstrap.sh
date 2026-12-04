@@ -102,6 +102,10 @@ A test name that needs "and" is two tests. Split it.
 
 Never run a foreground loop that sleeps longer than 60 s. Start your own long commands with `run_in_background` and end the turn; you're notified when they exit. Watch outside state (CI, a deploy, a port) with the Monitor tool.
 
+# File searches
+
+Search the project or the folder you mean, never `~` or `~/Library`, and never read `~/Library/Containers` or `~/Library/Group Containers`. Each touch of another app's data makes macOS show me a privacy prompt. To find a tool or config, check its known path or use `which` or `mdfind -onlyin <folder> -name <name>`. The `deny-home-search.py` hook blocks these searches.
+
 # UI checks
 
 Check web UI with `~/.claude/cos/camber/tools/uicheck` (screenshots, measurements, setup clicks in one run; see its README), not step-by-step Playwright or browser calls.
