@@ -9,6 +9,8 @@ Write for a reviewer who has not seen the conversation or the code. Say what cha
 
 Before writing, read the diff (`git diff $(git merge-base HEAD origin/main)...HEAD`) and the PR's live text if it exists. When editing, keep what the author wrote unless asked to change it.
 
+After `gh pr create` or `gh pr edit`, read the body back with `gh pr view <n> --json body` and check that the new content is there before saying it is. A failed step earlier in a chained command can post a stale body.
+
 ## Title
 
 - Name the observable change in plain words, as an imperative or present-tense sentence: "Hide the door access log without settings access", "Send new staff to sign-in before the payroll dashboard", "Flag \"not verified on Google\" as robocall spam".
