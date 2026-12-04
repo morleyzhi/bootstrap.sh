@@ -21,6 +21,7 @@ Test files, fixtures, and mocks never count toward the threshold.
 
 - `added` ≤ 100: skip to step 5.
 - `added` > 100: continue.
+- `added` > 300, or the diff adds a flag, gate or config the ticket didn't ask for: before step 2, list LOC per piece in your reply, justify each piece against the ticket, and cut what the ticket doesn't need. Do this even when step 3 finds no savings.
 
 Binary files show `-` in numstat and count as zero.
 
