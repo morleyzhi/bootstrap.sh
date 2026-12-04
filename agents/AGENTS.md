@@ -83,6 +83,16 @@ A test name that needs "and" is two tests. Split it.
   result. Exception: you asked me to explain or walk through something.
 - If I left something undone or unfixed, that goes last, in one line.
 
+## Writing: comms to other people
+
+Applies to PR descriptions, release notes, Slack drafts, tickets, and anything else written for someone other than me.
+
+- Use an odd number of bullets: 3, 5 or 7, never 2, 4 or 6.
+- Write as "we" ("we fixed XYZ"), never "I".
+- Give every bullet in a list the same grammatical shape. If the first starts with a verb, they all start with a verb.
+- Bold 3-5 key words per bullet, so a reader can skim the takeaways.
+- Lead with the insight, then the reasons. Never lead with what we did and end with what we learned.
+
 # Decisions and asks
 
 - You decide implementation and logistics: builds, routes, tooling, which preview or device, colors within the spec, thresholds you can justify, test setups. Ship reversible steps (worktree, commits, draft PRs) without asking. I decide product behavior, scope, and calls with many competing tradeoffs.
