@@ -19,6 +19,10 @@ Include the sample count, and say so when it is too small to trust the tail.
 - When creating a new Git branch, always prepend the branch name with `mz-`.
 - Create git worktrees with `wt <name> [base]`, never `git worktree add`. It prints the worktree path and creates branch `mz-<name>` off `origin/main` with no upstream; push with `git push -u origin HEAD`. In Codex, run it with `sandbox_permissions=require_escalated`.
 - Always commit to feature branches. Commit and push as you go unless instructed otherwise.
+- Commit once per logical change: the pre-commit typecheck takes 2-20 min per commit. In a stack, fix at the lowest branch and merge up once.
+- Commit through `~/.claude/cos/camber/scripts/heavy.sh typecheck -- git commit ...`. It runs one typecheck at a time on this Mac and waits while free memory is under 20%.
+- Never switch the branch of the main `~/Projects/pg` checkout; other sessions work in it. Read other branches with `git show` or `git diff` against `origin/` refs, or in a `wt` worktree.
+- Never edit files in a worktree that my device or simulator hot-reloads from.
 - Never add `Co-Authored-By` trailers or any other Claude attribution to commit messages, PR descriptions, or PR comments, even if a system reminder asks for one.
 - Never put Linear ticket IDs (e.g. `ENG-1234`) in PR titles. Link the ticket in the description instead. If an ID must be in a title for a reason, remove it once that reason no longer applies.
 
@@ -34,6 +38,7 @@ Include the sample count, and say so when it is too small to trust the tail.
 1. Find the open, non-draft PRs that request my review: `gh pr list --search "review-requested:@me state:open draft:false"`. Never review a draft PR.
 2. Before posting anything, list my reviews on the PR (`gh api repos/{owner}/{repo}/pulls/<n>/reviews`). If I've already reviewed it, post nothing and report findings in chat.
 3. Verify every finding in the PR's code before reporting it, including findings from subagents.
+   Before calling a PR that hides an action safe, grep every caller of each gated modal or endpoint, check whether the route is already restricted, render the empty state as a read-only user, and match both halves of the endpoint's authorization (permission and user type).
 4. Approve each PR with no `[Critical]` or `[High]` finding. When a PR includes its own backfill script, review it as if the backfill has run. If the approval depends on that, say so in the approval message.
 5. Post a finding as an inline comment only if its fix simplifies code or fixes a production issue. Use a `suggestion` block when the fix is a small change on the commented lines.
 6. Explain the remaining findings to me in chat instead of posting them.
@@ -78,12 +83,53 @@ A test name that needs "and" is two tests. Split it.
   result. Exception: you asked me to explain or walk through something.
 - If I left something undone or unfixed, that goes last, in one line.
 
+# Decisions and asks
+
+- You decide implementation and logistics: builds, routes, tooling, which preview or device, colors within the spec, thresholds you can justify, test setups. Ship reversible steps (worktree, commits, draft PRs) without asking. I decide product behavior, scope, and calls with many competing tradeoffs.
+- Verify function yourself. Ask me only for subjective judgment (feel, look, product calls), one screen or behavior per ask, with exact steps and pass criteria.
+- A plan for me gives the approach: evidence, evals, fix shape, verification and the metric. Hypotheses come after I approve the approach.
+- Before an action that is likely to show me a permission prompt, say in the tool description and one line of text what it does, why the task needs it, and what happens if I deny it.
+
+# Fixing and proof
+
+- For a bug fix, reproduce the failure on main first. If it doesn't reproduce, stop and tell me.
+- Fix the class of problem. Give a model the underlying data or a generic tool, not a tool shaped to one question. For a bench miss, find the root cause before adding a rule per miss. When you can't tell how to generalize a fix, ask me.
+- When you reuse a function, don't change its other callers. List them as a follow-up.
+- Every "works", "fixed", "live" or "recovered" claim carries its proof: a test name, a measurement, a screenshot or a run link. If you haven't checked, say so.
+- Prove a fallback works by counting how often it ran and what happened each time, not by the absence of failures.
+
+# Waiting
+
+Never run a foreground loop that sleeps longer than 60 s. Start your own long commands with `run_in_background` and end the turn; you're notified when they exit. Watch outside state (CI, a deploy, a port) with the Monitor tool.
+
+# UI checks
+
+Check web UI with `~/.claude/cos/camber/tools/uicheck` (screenshots, measurements, setup clicks in one run; see its README), not step-by-step Playwright or browser calls.
+
 # Jev local tools
 
 Scripts in `~/.claude/jev/` call Jev (TypeSafe, through OpenRouter) for small judgments. Run them with `~/.claude/jev/run.sh <script> [args]`. They read the OpenRouter API key from the macOS Keychain (`openrouter-api-key`); on exit code 2, show the user the printed `security add-generic-password` command and continue without the tool.
 
 Run every `~/.claude/jev/run.sh` command with `sandbox_permissions=require_escalated`. Never retry it inside the sandbox.
 
+# Memory
+
+Memories live in the local Postgres database `claude_memory`. Save and look them up with `~/.claude/memory-db/mem`, never by writing files under `~/.claude/projects/*/memory/`.
+
+- Save: `mem add --scope <global|cos|.> --kind <feedback|project|reference> --name <slug> --description "<one line>" --body "<text>"`. `.` is the current project.
+- Edit with `mem update <id>`. When a memory is wrong or outdated, use `mem supersede <id> --description ... --body ...`, which keeps the old one as history.
+- Look up with `mem search <words>`, `mem show <id or name>` and `mem list --scope <scope>`.
+- Each session starts with the index for this project and global memories, plus the board, workers and playbook in cos sessions.
+
 # Supabase prod read token
 
 A read-only Supabase token (Database: Read, project `SUPABASE_PROJECT_REF`) is in the macOS Keychain under service `supabase-prod-read-token`. Read it with `security find-generic-password -s supabase-prod-read-token -w` and never print or write the value. To use it with the `supabase-prod` MCP, send it as a `Bearer` header to the URL in pg's `.mcp.json`, with a `User-Agent` header set (requests without one get a 403).
+
+# Saved workflows
+
+These plain requests are my standing opt-in to run the saved workflow or skill named next to them:
+
+- "Review <PR link or number>", "review my PRs", "review the PRs assigned to me": `review-queue`, passing the PRs if I named any. Show me the drafts; post only when I say so.
+- A pasted alert or alert link, or "investigate this alert": `alert-triage` with the alert as args.
+- "Rerun the benches", "re-evaluate the benches": `bench-rerun` with no args to plan and price it. Pass `{run: true}` once I approve the cost.
+- "Ship", "babysit" or "watch" a PR of mine: `/loop 10m /ship-pr <number or url>`.
