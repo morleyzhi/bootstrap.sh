@@ -111,4 +111,4 @@ if [ -f '/opt/homebrew/share/google-cloud-sdk/completion.zsh.inc' ]; then . '/op
 
 test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
 
-source ~/projects/_worktrees/pg-zsh-completion/scripts/completions.zsh
+[ -f ~/Projects/pg/scripts/completions.zsh ] && source ~/Projects/pg/scripts/completions.zsh
