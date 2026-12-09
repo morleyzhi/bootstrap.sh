@@ -146,7 +146,7 @@ Memories live in the local Postgres database `claude_memory`. Save and look them
 
 # Supabase prod read token
 
-A read-only Supabase token (Database: Read, project `SUPABASE_PROJECT_REF`) is in the macOS Keychain under service `supabase-prod-read-token`. Read it with `security find-generic-password -s supabase-prod-read-token -w` and never print or write the value. To use it with the `supabase-prod` MCP, send it as a `Bearer` header to the URL in pg's `.mcp.json`, with a `User-Agent` header set (requests without one get a 403).
+A read-only Supabase token (Database: Read, for the project in pg's `.mcp.json`) is in the macOS Keychain under service `supabase-prod-read-token`. Read it with `security find-generic-password -s supabase-prod-read-token -w` and never print or write the value. To use it with the `supabase-prod` MCP, send it as a `Bearer` header to the URL in pg's `.mcp.json`, with a `User-Agent` header set (requests without one get a 403).
 
 # Saved workflows
 

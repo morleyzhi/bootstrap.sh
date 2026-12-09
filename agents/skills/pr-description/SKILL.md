@@ -29,7 +29,7 @@ After `gh pr create` or `gh pr edit`, read the body back with `gh pr view <n> --
 7. **Last, in this order, each only when it applies:**
    - The known gap or caveat, said plainly in one line ("Not yet verified in a browser against a live model.", "Leaving that page vulnerable for now, [to be fixed later](...)").
    - Anything an engineer must do before merging.
-   - `To test:` steps for UI changes (sign into preview as DEMO_ACCOUNT, then the clicks).
+   - `To test:` steps for UI changes (sign into the preview as a seeded demo account from `packages/e2e/web/support/accounts.ts`, then the clicks).
    - `Fixes ENG-1234` or the Linear link.
 
 ## Wording
