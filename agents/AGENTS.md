@@ -119,7 +119,7 @@ Applies to PR descriptions, release notes, Slack drafts, tickets, and anything e
 
 # Waiting
 
-Never run a foreground loop that sleeps longer than 60 s. Start your own long commands with `run_in_background` and end the turn; you're notified when they exit. Watch outside state (CI, a deploy, a port) with the Monitor tool.
+Never run a foreground loop that sleeps longer than 60 s. Start your own long commands with `run_in_background` and end the turn; you're notified when they exit. For a PR's CI, reviews and Bugbot, link the PR to its Bored card (`mem board set <id> --add-link 'PR|<url>'`) and end the turn; Bored posts those events to the card, and a hook blocks sleeping loops that poll `gh pr`, `gh run` or `gh api` pulls/check-runs. Watch other outside state (a deploy, a port, a file) with the Monitor tool.
 
 # File searches
 
