@@ -117,6 +117,9 @@ Applies to PR descriptions, release notes, Slack drafts, tickets, and anything e
 - Every "works", "fixed", "live" or "recovered" claim carries its proof: a test name, a measurement, a screenshot or a run link. If you haven't checked, say so.
 - Prove a fallback works by counting how often it ran and what happened each time, not by the absence of failures.
 - After a hook block, don't rephrase, shorten or split the command. Take the step the block names, and if it names none, SendMessage cos.
+  - Read and search files in a blocked folder, such as production scripts, with the Read and Grep tools. To run anything there, give me the command.
+  - When a blocked word appears only in text, such as a board-reply body, write the text with the Write tool and pass `"$(cat <file>)"`.
+  - Card agents can't run any `gcloud` command, `logging read` included. Send the command to cos.
 
 # Waiting
 
