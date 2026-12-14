@@ -116,6 +116,7 @@ Applies to PR descriptions, release notes, Slack drafts, tickets, and anything e
 - When you reuse a function, don't change its other callers. List them as a follow-up.
 - Every "works", "fixed", "live" or "recovered" claim carries its proof: a test name, a measurement, a screenshot or a run link. If you haven't checked, say so.
 - Prove a fallback works by counting how often it ran and what happened each time, not by the absence of failures.
+- After a hook block, don't rephrase, shorten or split the command. Take the step the block names, and if it names none, SendMessage cos.
 
 # Waiting
 
