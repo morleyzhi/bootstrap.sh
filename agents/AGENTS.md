@@ -119,7 +119,7 @@ Applies to PR descriptions, release notes, Slack drafts, tickets, and anything e
 - After a hook block, don't rephrase, shorten or split the command. Take the step the block names, and if it names none, SendMessage cos.
   - Read and search files in a blocked folder, such as production scripts, with the Read and Grep tools. To run anything there, give me the command.
   - When a blocked word appears only in text, such as a board-reply body, write the text with the Write tool and pass `"$(cat <file>)"`.
-  - Card agents can't run any `gcloud` command, `logging read` included. Send the command to cos.
+  - Card agents can run `gcloud logging read` and no other `gcloud` command. Send any other to cos.
 
 # Waiting
 
