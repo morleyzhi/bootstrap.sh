@@ -102,6 +102,19 @@ Applies to PR descriptions, release notes, Slack drafts, tickets, and anything e
 - Bold 3-5 key words per bullet, so a reader can skim the takeaways.
 - Lead with the insight, then the reasons. Never lead with what we did and end with what we learned.
 
+## Writing: Neon writes all prose
+
+Claude never writes prose itself. Neon (Gemini 4 Neon over OpenRouter) writes every UI string, PR title and description, Linear ticket, artifact, doc and Slack draft. Claude gathers the facts, checks Neon's text against them, and sends every fix back to Neon.
+
+1. Write a brief: facts only, as terse notes (what changed, numbers, links, test results, who it is for). No sentences meant for the reader.
+2. Draft: `~/.claude/jev/run.sh neon.mjs draft --kind pr|ticket|ui|artifact|other --brief <file> [--context <file>]... -o <out>`. It adds the style rules above and the matching skill (`pr-description`, `linear-ticket`, `artifact-writing`).
+3. Review the draft for facts, links and `[NEEDS: ...]` gaps. Put each fix in a notes file and run `neon.mjs revise --kind <kind> --draft <out> --notes <file> -o <out2>`. Repeat until it is right. Never hand-edit Neon's text; the one exception is filling a redaction placeholder or `[NEEDS: ...]` with the exact value from the brief.
+4. Publish the final file as is: `gh pr create --body-file`, `save_issue` with the file's text, `t('...')` keys copied into `en.json`.
+
+Privacy: the wrapper refuses files that look like they hold secrets and runs every input through `local-redact` before sending. Redaction misses some names, so keep customer names, phone numbers, emails, addresses, `.env` values and keys out of briefs and context entirely. Use `--dry-run` to see exactly what would be sent.
+
+Still written by Claude: code and identifiers, commit messages, chat replies to me, and board replies.
+
 # Decisions and asks
 
 - You decide implementation and logistics: builds, routes, tooling, which preview or device, colors within the spec, thresholds you can justify, test setups. Ship reversible steps (worktree, commits, draft PRs) without asking. I decide product behavior, scope, and calls with many competing tradeoffs.
