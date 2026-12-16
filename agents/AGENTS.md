@@ -113,6 +113,8 @@ Claude never writes prose itself. Neon (Gemini 4 Neon over OpenRouter) writes ev
 
 Privacy: the wrapper refuses files that look like they hold secrets and runs briefs, drafts, notes and context through `local-redact` before sending. Code diffs passed with `--diff` skip redaction, which would garble them, but still get the secret check. Redaction misses some names, so keep customer names, phone numbers, emails, addresses, `.env` values and keys out of briefs and context entirely. Use `--dry-run` to see exactly what would be sent.
 
+After `gh pr create`, `gh pr edit` or Linear `save_issue`, the `warn-non-neon-text.py` hook warns when the body doesn't match text in `~/.claude/jev/neon.log`. Treat the warning as a miss: run the text through Neon and update it.
+
 Still written by Claude: code and identifiers, commit messages, chat replies to me, and board replies.
 
 # Decisions and asks

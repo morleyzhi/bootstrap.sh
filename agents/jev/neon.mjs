@@ -184,7 +184,7 @@ const main = async () => {
     const text = await callNeon(userPrompt);
     writeFileSync(flags.out, `${text}\n`);
     const sha = createHash('sha256').update(text).digest('hex');
-    appendFileSync(LOG_PATH, `${JSON.stringify({ at: new Date().toISOString(), mode: flags.mode, kind: flags.kind, out: flags.out, sha })}\n`);
+    appendFileSync(LOG_PATH, `${JSON.stringify({ at: new Date().toISOString(), mode: flags.mode, kind: flags.kind, out: flags.out, sha, text })}\n`);
     process.stdout.write(`${flags.out}\n`);
   } finally {
     rmSync(workDir, { recursive: true, force: true });
