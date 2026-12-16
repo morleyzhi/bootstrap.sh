@@ -28,7 +28,7 @@ const SECRET_PATTERNS = [
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bxox[abpr]-[A-Za-z0-9-]{10,}/,
   /\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\./,
-  /^[A-Z][A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*=\S+/m,
+  /^[+\- ]?\s*(export\s+)?[A-Z][A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*\s*=\s*\S+/m,
 ];
 
 const PERSONAL_UNITS = 'years?|yrs?|months?|mos?|weeks?|wks?|days?|old|st|street|ave|avenue|rd|road|blvd|dr|drive|ln|lane|way|ct|court';
@@ -56,12 +56,12 @@ const protectRefs = (text) =>
 const restoreRefs = (text) => text.replace(/keepref_[a-z]+/g, (token) => keepTokens.get(token) ?? token);
 
 const USAGE = `Usage:
-  neon.mjs draft  --kind pr|ticket|ui|artifact|other --brief FILE [--context FILE]... -o OUT
-  neon.mjs revise --kind pr|ticket|ui|artifact|other --draft FILE --notes FILE [--context FILE]... -o OUT
+  neon.mjs draft  --kind pr|ticket|ui|artifact|other --brief FILE [--context FILE]... [--diff FILE]... -o OUT
+  neon.mjs revise --kind pr|ticket|ui|artifact|other --draft FILE --notes FILE [--context FILE]... [--diff FILE]... -o OUT
   Add --dry-run to write the redacted prompt to OUT instead of sending it.
 
 draft writes new text from a brief of facts. revise rewrites a draft from review notes.
-Every input file is checked for secrets and redacted locally before it leaves the Mac.`;
+Every input file is checked for secrets. Briefs, drafts, notes and context are also redacted locally; diffs are sent unredacted.`;
 
 const fail = (message, code = 1) => {
   process.stderr.write(`${message}\n`);
@@ -70,7 +70,7 @@ const fail = (message, code = 1) => {
 
 const readFlags = () => {
   const [mode, ...rest] = process.argv.slice(2);
-  const flags = { mode, context: [] };
+  const flags = { mode, context: [], diff: [] };
   for (let index = 0; index < rest.length; index += 2) {
     const name = rest[index].replace(/^-+/, '');
     const value = rest[index + 1];
@@ -80,7 +80,7 @@ const readFlags = () => {
       continue;
     }
     if (!value) fail(USAGE);
-    if (name === 'context') flags.context.push(value);
+    if (name === 'context' || name === 'diff') flags[name].push(value);
     else flags[name === 'o' ? 'out' : name] = value;
   }
   return flags;
@@ -100,11 +100,16 @@ const buildStyleGuide = (kind) => {
   return [...sections, ...skills].filter(Boolean).join('\n\n---\n\n');
 };
 
-const redactFile = (path, workDir, label) => {
+const readWithoutSecrets = (path) => {
   if (!existsSync(path)) fail(`neon: no such file: ${path}`);
   const text = readFileSync(path, 'utf8');
   const secret = SECRET_PATTERNS.find((pattern) => pattern.test(text));
   if (secret) fail(`neon: ${path} looks like it holds a secret (${secret}). Remove it and run again.`);
+  return text;
+};
+
+const redactFile = (path, workDir, label) => {
+  const text = readWithoutSecrets(path);
   const protectedPath = join(workDir, `${label}-in.txt`);
   writeFileSync(protectedPath, protectRefs(text));
   const out = join(workDir, `${label}.txt`);
@@ -129,6 +134,7 @@ const buildUserPrompt = ({ flags, inputs }) => {
     parts.push(`Review notes to apply (fix every one, change nothing else without reason):\n${inputs.notes}`);
   }
   inputs.context.forEach((text, index) => parts.push(`Context ${index + 1}:\n${text}`));
+  inputs.diff.forEach((text, index) => parts.push(`Code diff ${index + 1}:\n${text}`));
   return parts.join('\n\n=====\n\n');
 };
 
@@ -167,6 +173,7 @@ const main = async () => {
       draft: isRevise ? redactFile(flags.draft, workDir, 'draft') : null,
       notes: isRevise ? redactFile(flags.notes, workDir, 'notes') : null,
       context: flags.context.map((path, index) => redactFile(path, workDir, `context-${index}`)),
+      diff: flags.diff.map(readWithoutSecrets),
     };
     const userPrompt = buildUserPrompt({ flags, inputs });
     if (flags['dry-run']) {
