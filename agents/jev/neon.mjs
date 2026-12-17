@@ -35,9 +35,17 @@ const SECRET_PATTERNS = [
 ];
 
 const PERSONAL_UNITS = 'years?|yrs?|months?|mos?|weeks?|wks?|days?|old|st|street|ave|avenue|rd|road|blvd|dr|drive|ln|lane|way|ct|court';
+const PRODUCT_NAMES = [
+  'Playground', 'Carline', 'Camber', 'Jev', 'Neon', 'Bored', 'Rex', 'TypeSafe', 'Procare', 'Brightwheel', 'Kangarootime',
+  'Stripe', 'Twilio', 'ElevenLabs', 'OpenRouter', 'Gemini', 'Claude', 'Codex', 'Cursor', 'Bugbot', 'Linear', 'Slack',
+  'Sentry', 'Pendo', 'PostHog', 'New Relic', 'Notion', 'Figma', 'Firestore', 'Firebase', 'Supabase', 'Memorystore',
+  'Cloudflare', 'Heroku', 'Vercel', 'Expo', 'Maestro', 'Playwright', 'GitHub', 'Gong', 'HubSpot', 'Salesforce', 'Intercom',
+];
 const KEEP_PATTERN = new RegExp(
   [
     'https?://[^\\s)>\\]]+',
+    '`[^`\\n@]+`',
+    `\\b(?:${PRODUCT_NAMES.join('|')})\\b`,
     '\\b[A-Z]{2,6}-\\d+\\b',
     '#\\d+\\b',
     '\\b[Pp]\\d{2}(?:\\s+\\d[\\d,.]*\\s?[A-Za-z]*)?',
@@ -64,7 +72,7 @@ const USAGE = `Usage:
   Add --dry-run to write the redacted prompt to OUT instead of sending it.
 
 draft writes new text from a brief of facts. revise rewrites a draft from review notes.
-Every input file is checked for secrets. Briefs, drafts, notes and context are also redacted locally; diffs are sent unredacted.`;
+Every input file is checked for secrets. Briefs, drafts, notes and context are also redacted locally, except for --kind review, which sends everything unredacted; diffs are always sent unredacted.`;
 
 const fail = (message, code = 1) => {
   process.stderr.write(`${message}\n`);
@@ -170,12 +178,14 @@ const main = async () => {
   if (!(isDraft || isRevise) || !flags.out || !STYLE_SKILLS[flags.kind]) fail(USAGE);
   if (existsSync(flags.out)) fail(`neon: ${flags.out} already exists; pick a new output path`);
   const workDir = mkdtempSync(join(tmpdir(), 'neon-'));
+  const isUnredacted = flags.kind === 'review';
+  const readInput = (path, label) => (isUnredacted ? readWithoutSecrets(path) : redactFile(path, workDir, label));
   try {
     const inputs = {
-      brief: isDraft ? redactFile(flags.brief, workDir, 'brief') : null,
-      draft: isRevise ? redactFile(flags.draft, workDir, 'draft') : null,
-      notes: isRevise ? redactFile(flags.notes, workDir, 'notes') : null,
-      context: flags.context.map((path, index) => redactFile(path, workDir, `context-${index}`)),
+      brief: isDraft ? readInput(flags.brief, 'brief') : null,
+      draft: isRevise ? readInput(flags.draft, 'draft') : null,
+      notes: isRevise ? readInput(flags.notes, 'notes') : null,
+      context: flags.context.map((path, index) => readInput(path, `context-${index}`)),
       diff: flags.diff.map(readWithoutSecrets),
     };
     const userPrompt = buildUserPrompt({ flags, inputs });
