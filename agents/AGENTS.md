@@ -19,6 +19,7 @@ Include the sample count, and say so when it is too small to trust the tail.
 - When creating a new Git branch, always prepend the branch name with `mz-`.
 - Create git worktrees with `wt <name> [base]`, never `git worktree add`. It prints the worktree path and creates branch `mz-<name>` off `origin/main` with no upstream; push with `git push -u origin HEAD`. In Codex, run it with `sandbox_permissions=require_escalated`.
 - Always commit to feature branches. Commit and push as you go unless instructed otherwise.
+- An edit to a file under ~/.claude that lives in bootstrap.sh is committed and pushed to master by the session that made it, before its turn ends: only its own hunks, even when the file also holds another session's edits.
 - Commit once per logical change: the pre-commit typecheck takes 2-20 min per commit. In a stack, fix at the lowest branch and merge up once.
 - Commit through `~/.claude/cos/camber/scripts/queue typecheck -- git commit ...`. It runs one typecheck at a time on this Mac and waits while free memory is under 20%.
 - Never switch the branch of the main `~/Projects/pg` checkout; other sessions work in it. Read other branches with `git show` or `git diff` against `origin/` refs, or in a `wt` worktree.
