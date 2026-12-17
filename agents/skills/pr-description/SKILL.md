@@ -1,11 +1,11 @@
 ---
 name: pr-description
-description: Write or rewrite a pull request title and description in Morley's style - a plain-language title, a first sentence stating the effect, short bullets, evidence as numbers, no headings. Use whenever you create a PR (`gh pr create`), edit a PR's title or body, or are asked to draft, shorten, or fix a PR description.
+description: Write or rewrite a pull request title and description in Morley's style - a plain-language title, a first sentence stating the effect, short bullets, evidence as numbers, no headings, screenshots or video for UI, and QA testing steps. Use whenever you create a PR (`gh pr create`), edit a PR's title or body, or are asked to draft, shorten, or fix a PR description.
 ---
 
 # PR descriptions
 
-Write for a reviewer who has not seen the conversation or the code. Say what changes for users and why, give the evidence, then stop. Most descriptions are 2-6 lines. Go longer only when the PR is driven by an eval or production data and the numbers are the argument.
+Write for a reviewer who has not seen the conversation or the code. Say what changes for users and why, give the evidence, then stop. Most descriptions are 2-6 lines, plus screenshots and `To test:` steps. Go longer only when the PR is driven by an eval or production data and the numbers are the argument.
 
 Before writing, read the diff (`git diff $(git merge-base HEAD origin/main)...HEAD`) and the PR's live text if it exists. When editing, keep what the author wrote unless asked to change it.
 
@@ -17,6 +17,7 @@ After `gh pr create` or `gh pr edit`, read the body back with `gh pr view <n> --
 - Prefix the area only when it's a tool or product line people filter by: `Camber Bench: ...`, `CRM: ...`.
 - No Linear ticket IDs in the title; put `Fixes ENG-1234` or the Linear link in the body.
 - No `feat:`/`fix:` prefixes, no trailing period.
+- In a stack, every PR shares the stack's feature prefix plus a short noun phrase for its piece (`Camber SMS: Settings`). Read the live titles of the other PRs first and reuse their prefix exactly.
 
 ## Body
 
@@ -29,7 +30,7 @@ After `gh pr create` or `gh pr edit`, read the body back with `gh pr view <n> --
 7. **Last, in this order, each only when it applies:**
    - The known gap or caveat, said plainly in one line ("Not yet verified in a browser against a live model.", "Leaving that page vulnerable for now, [to be fixed later](...)").
    - Anything an engineer must do before merging.
-   - `To test:` steps for UI changes (sign into the preview as a seeded demo account from `packages/e2e/web/support/accounts.ts`, then the clicks).
+   - `To test:` steps (see QA testing below).
    - `Fixes ENG-1234` or the Linear link.
 
 ## Wording
@@ -39,8 +40,24 @@ After `gh pr create` or `gh pr edit`, read the body back with `gh pr view <n> --
 - Refer to related PRs by number (`Builds on #9055`, `the #8980 setup`).
 - No hedging unless the uncertainty is real, then say what it is ("This seems to be a race condition that is hard to reproduce locally; we'll know it works if this drops from the alert").
 - Don't restate the diff file by file, list tests that pass, or explain a rename the new name already explains. Mention test counts only when the tests are the point.
+- Describe only what changed. Delete any clause about code or behavior the diff didn't touch ("and only X otherwise", "everything else stays the same"); it reads as a hidden corner case.
+- No "Prod risk" line or section. State the facts a reviewer needs (reads, caps, timings) plainly, and give the risk judgment to Morley in chat.
 - No Claude or Codex attribution, no Co-Authored-By. Leave the Cursor Bugbot summary alone; the bot writes it.
-- For UI changes, leave room for a screenshot or video and tell the user to add one; never invent an image link.
+
+## Screenshots and video
+
+Every PR that adds or changes UI shows it in the description: screenshots for a static change, a short GIF or video for a flow, animation or interaction. Take them from the preview or the warm stack and host them as `ui-design-check` section 4 says (table with a header row, `<img width="480">`, branch `mz-assets/pr-evidence`). Never invent an image link. If you can't capture the UI, say so in the reply to Morley and open the PR without it rather than leaving a placeholder.
+
+## QA testing
+
+Before opening a PR, decide how a QA tester who has never seen the code will verify it, and write that as `To test:` in the body:
+
+- A starting state the tester can reach on the preview or staging: the exact sign-in account, the school to load, and any data they need first. The account must be able to see that school; check this against the seed data (`packages/backend/src/scripts/seedLocal.ts`, `packages/e2e/web/support/accounts.ts`) or staging, never assume it. Steps that sign in as a demo account and then upload to a school that account can't open are broken steps.
+- How to sign in, not just which account. Support-only pages (CRM bulk lead upload, template import) need Google sign-in with the tester's own @tryplayground.com account, because the backend's `verifySupportAccount` requires a support SSO session; say so, and say not to use the demo password logins from `packages/e2e/web/support/accounts.ts`, which pass the web gate and then fail.
+- The school by display name and id together ("Happy Hands Preschool (`DEMO_SCHOOL`)"), and a direct path to paste after the preview URL (`/crm/<crmConfigId>/bulk-leads-upload`) instead of relying on the school switcher. Link the preview URL from the PR's preview comment.
+- Numbered steps from that state, each ending in the expected result: where to click, what to enter, and what the tester should see (counts, row-by-row outcomes).
+- Any setup the steps need: a school setting to turn on, a role, seed data. Attach artifacts the tester would otherwise have to build, such as a sample CSV for an import, hosted on `mz-assets/pr-evidence` next to the screenshots and linked from the step that uses it.
+- For backend-only or hard-to-reach changes, give the closest thing a tester can check (an API call, a report, a log line) or say in one line why it can't be tested by hand and what covers it instead (unit tests, a backfill dry run). A change that is hard to test never blocks the PR; a PR with no thought about testing does.
 
 ## Examples
 
