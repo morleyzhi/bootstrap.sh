@@ -17,9 +17,12 @@ const STYLE_SKILLS = {
   ticket: ['linear-ticket'],
   artifact: ['artifact-writing'],
   ui: [],
+  review: [],
   other: [],
 };
 const RULE_SECTIONS = ['## Writing: code copy', '## Writing: comms to other people'];
+// A review comment also follows Morley's review-comment format: a priority label, the problem, then "Suggested fix: ".
+const KIND_SECTIONS = { review: ['## Pull request review comments'] };
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{10,}/,
@@ -56,8 +59,8 @@ const protectRefs = (text) =>
 const restoreRefs = (text) => text.replace(/keepref_[a-z]+/g, (token) => keepTokens.get(token) ?? token);
 
 const USAGE = `Usage:
-  neon.mjs draft  --kind pr|ticket|ui|artifact|other --brief FILE [--context FILE]... [--diff FILE]... -o OUT
-  neon.mjs revise --kind pr|ticket|ui|artifact|other --draft FILE --notes FILE [--context FILE]... [--diff FILE]... -o OUT
+  neon.mjs draft  --kind pr|ticket|ui|artifact|review|other --brief FILE [--context FILE]... [--diff FILE]... -o OUT
+  neon.mjs revise --kind pr|ticket|ui|artifact|review|other --draft FILE --notes FILE [--context FILE]... [--diff FILE]... -o OUT
   Add --dry-run to write the redacted prompt to OUT instead of sending it.
 
 draft writes new text from a brief of facts. revise rewrites a draft from review notes.
@@ -95,7 +98,7 @@ const readSection = (text, heading) => {
 
 const buildStyleGuide = (kind) => {
   const rules = readFileSync(AGENT_RULES, 'utf8');
-  const sections = RULE_SECTIONS.map((heading) => readSection(rules, heading));
+  const sections = [...RULE_SECTIONS, ...(KIND_SECTIONS[kind] ?? [])].map((heading) => readSection(rules, heading));
   const skills = STYLE_SKILLS[kind].map((name) => readFileSync(join(HOME, '.claude/skills', name, 'SKILL.md'), 'utf8'));
   return [...sections, ...skills].filter(Boolean).join('\n\n---\n\n');
 };
