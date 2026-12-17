@@ -142,6 +142,8 @@ Still written by Claude: code and identifiers, commit messages, chat replies to 
 
 Never run a foreground loop that sleeps longer than 60 s. Start your own long commands with `run_in_background` and end the turn; you're notified when they exit. For a PR's CI, reviews and Bugbot, link the PR to its Bored card (`mem board set <id> --add-link 'PR|<url>'`) and end the turn; Bored posts those events to the card, and a hook blocks sleeping loops that poll `gh pr`, `gh run` or `gh api` pulls/check-runs. Watch other outside state (a deploy, a port, a file) with the Monitor tool.
 
+LLM eval suites (`*.eval.ts`) call live models and take 3-8 min, so run them with `run_in_background`; a hook blocks them in the foreground. Before `--findRelatedTests`, run it with `--listTests` (a few seconds); if it lists more than 30 suites, start the run with `run_in_background` instead of naming files (`agentSms/reply.ts` pulled in 330 of 347 suites, 4 min).
+
 # File searches
 
 Search the project or the folder you mean, never `~` or `~/Library`, and never read `~/Library/Containers` or `~/Library/Group Containers`. Each touch of another app's data makes macOS show me a privacy prompt. To find a tool or config, check its known path or use `which` or `mdfind -onlyin <folder> -name <name>`. The `deny-home-search.py` hook blocks these searches.
@@ -149,6 +151,9 @@ Search the project or the folder you mean, never `~` or `~/Library`, and never r
 # UI checks
 
 Check web UI with `~/.claude/cos/camber/tools/uicheck` (screenshots, measurements, setup clicks in one run; see its README), not step-by-step Playwright or browser calls.
+Serve your branch's web app with `stack serve <worktree> -- <uicheck command>` (warm-stacks skill); never start vite, Metro, `yarn dev` or `yarn start` yourself.
+
+Boot simulators and emulators with `stack device up ios|android` and shut them down with `stack device down ios|android` as soon as the check ends, even when a repo skill boots its own (warm-stacks skill).
 
 # Jev local tools
 
@@ -176,4 +181,4 @@ These plain requests are my standing opt-in to run the saved workflow or skill n
 - "Review <PR link or number>", "review my PRs", "review the PRs assigned to me": `review-queue`, passing the PRs if I named any. Show me the drafts; post only when I say so.
 - A pasted alert or alert link, or "investigate this alert": `alert-triage` with the alert as args.
 - "Rerun the benches", "re-evaluate the benches": `bench-rerun` with no args to plan and price it. Pass `{run: true}` once I approve the cost.
-- "Ship", "babysit" or "watch" a PR of mine: `/loop 10m /ship-pr <number or url>`.
+- "Ship", "babysit" or "watch" a PR of mine: `/loop 10m /ship-pr <number or url>`. If the PR is linked to a Bored card, run `/ship-pr` once and end the turn instead; card events wake you for the next pass, and a hook blocks the loop.
