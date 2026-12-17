@@ -35,7 +35,8 @@ Every PR I open, draft included, has a Linear ticket, so my work is legible in L
 1. Before `gh pr create`, find the ticket: the one the task, card or branch names, else search with `list_issues`. If none matches, create one in team ENG.
 2. Set assignee me, priority, and estimate on every ticket, including one you find without them. Estimate by LOC: XS (1) up to 50, S (2) up to 200, M (3) up to 500, L (5) beyond. Priority: 2 High for customer-visible breakage or lost leads, 3 Medium for a degraded experience with a workaround, 4 Low for polish.
 3. The body has three separate sections: **Where it came from** (what led to finding the issue: the alert, customer report, call analysis, eval or conversation, with links), **Why** (the problem and who it hurts) and **How** (the approach).
-4. Attach the PR: put `Fixes ENG-1234` (the PR finishes the ticket) or `Related to ENG-1234` (partial or supporting) in the PR description. Linear's GitHub integration then links the PR and moves the ticket to In Progress, In Review and Done. Check that the PR shows Linear's linkback comment; if it doesn't, add the PR URL to the ticket with `save_issue` `links`.
+4. Put `Fixes ENG-1234` (PR completes the ticket) or `Related to ENG-1234` (partial or supporting) in the PR description. Across several PRs on one ticket, put `Fixes` only on the last PR to merge and `Related to` on the rest. Check that the PR shows Linear's linkback comment; if not, add the PR URL with `save_issue` `links`.
+5. Move the ticket status yourself with `save_issue`: `In Progress` when starting work, `In Review` when the PR is ready for public review, and `Done` when the ticket is complete. Keep a ticket open after merge only if the merge does not complete it; put post-merge follow-ups ("make sure this works") on a board card, not in Linear. See the `linear-ticket` skill for details.
 
 ## Pull request review comments
 
