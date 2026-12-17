@@ -2,6 +2,8 @@ import { askJev, exitIfNoKey, sh } from './jev.mjs';
 
 const PROTECTED = new Set(['main', 'master', 'scripts']);
 const DAY_MS = 86_400_000;
+const RECENT_DAYS = 7;
+const IN_PROGRESS_THRESHOLD = 0.5;
 const isApply = process.argv.includes('--apply');
 const isNoFetch = process.argv.includes('--no-fetch');
 const cwd = sh('git', ['rev-parse', '--show-toplevel']) ?? process.cwd();
@@ -34,9 +36,10 @@ const readBranches = () => {
   const worktrees = readWorktrees();
   const prs = readPullRequests();
   const current = git(['branch', '--show-current']);
-  const rows = (git(['for-each-ref', '--format=%(refname:short)|%(committerdate:unix)|%(upstream:short)|%(upstream:track)|%(authorname)', 'refs/heads']) || '').split('\n').filter(Boolean);
+  const myEmail = git(['config', 'user.email']);
+  const rows = (git(['for-each-ref', '--format=%(refname:short)|%(committerdate:unix)|%(upstream:short)|%(upstream:track)|%(authorname)|%(authoremail)', 'refs/heads']) || '').split('\n').filter(Boolean);
   return rows.map((row) => {
-    const [name, committedAt, upstream, track, lastAuthor] = row.split('|');
+    const [name, committedAt, upstream, track, lastAuthor, lastAuthorEmail] = row.split('|');
     const pr = prs.get(name) ?? null;
     const isUpstreamGone = track === '[gone]';
     const hasUpstream = Boolean(upstream) && !isUpstreamGone;
@@ -54,6 +57,7 @@ const readBranches = () => {
       unpushedCommits,
       commitsNotOnMain,
       lastAuthor,
+      isLastCommitMine: Boolean(myEmail) && lastAuthorEmail === `<${myEmail}>`,
       worktree: worktrees.find((worktree) => worktree.branch === name) ?? null,
       pr: pr ? { number: pr.number, state: pr.state, isDraft: pr.isDraft, author: pr.author?.login, isMine: pr.author?.login === me, daysSinceUpdate: Math.floor((Date.now() - Date.parse(pr.updatedAt)) / DAY_MS) } : null,
     };
@@ -66,31 +70,33 @@ const decideByRules = (branch) => {
   if (branch.pr?.state === 'OPEN') return { verdict: 'keep', reason: `PR #${branch.pr.number} open${branch.pr.isDraft ? ' (draft)' : ''}` };
   if (branch.unpushedCommits > 0) return { verdict: 'keep', reason: `${branch.unpushedCommits} unpushed commits` };
   if (branch.commitsNotOnMain === 0) return { verdict: 'safe', reason: 'no commits beyond main' };
+  if (branch.pr && !branch.pr.isMine) return { verdict: 'ask', reason: `checkout of PR #${branch.pr.number} by ${branch.pr.author}` };
+  if (branch.pr) return { verdict: 'ask', reason: `PR #${branch.pr.number} ${branch.pr.state.toLowerCase()}` };
+  if (!branch.isLastCommitMine) return { verdict: 'ask', reason: `last commit by ${branch.lastAuthor}` };
+  if (branch.ageDays < RECENT_DAYS) return { verdict: 'keep', reason: `your commit ${branch.ageDays}d ago, no PR yet` };
   return null;
 };
 
-const askJevVerdicts = async (branches) => {
+const askIsInProgressName = async (branches) => {
   if (!branches.length) return new Map();
   const answers = await askJev({
-    state: { branches },
+    state: { branchNames: branches.map((branch) => branch.name) },
     questions: Object.fromEntries(
-      branches.flatMap((branch, index) => [
-        [
-          `verdict_${index}`,
-          {
-            type: 'choice',
-            instructions: `For \`branches[${index}]\`: should the user keep this local git branch or inspect it before deciding? The branch has commits not on main and no open PR, so it cannot be deleted automatically.`,
-            criteria: {
-              ask: 'A checkout of someone else\'s PR for review, a closed PR whose work appears abandoned, or a throwaway named like a test, experiment, or backup.',
-              keep: 'Recent work (under a week old) by the user with no PR yet, or a name that suggests it is in progress.',
-            },
+      branches.map((_, index) => [
+        `in_progress_${index}`,
+        {
+          type: 'noul',
+          instructions: `Does the git branch name \`branchNames[${index}]\` read like a feature or fix still in progress?`,
+          criteria: {
+            true: 'Names a feature, fix, or ticket, such as mz-invoice-retry or mz-eng-1234-pay-rates.',
+            false: 'Names a throwaway, such as a test, experiment, backup, tmp, scratch, or old copy.',
           },
-        ],
+        },
       ]),
     ),
     timeoutMs: 15_000,
   });
-  return new Map(branches.map((branch, index) => [branch.name, answers[`verdict_${index}`]]));
+  return new Map(branches.map((branch, index) => [branch.name, answers[`in_progress_${index}`]?.noul ?? null]));
 };
 
 const describe = (branch) =>
@@ -122,11 +128,15 @@ const main = async () => {
     if (ruled) decisions.set(branch.name, ruled);
     else undecided.push(branch);
   }
-  const jevVerdicts = await askJevVerdicts(undecided);
+  const inProgressByName = await askIsInProgressName(undecided);
   for (const branch of undecided) {
-    const answer = jevVerdicts.get(branch.name);
-    const verdict = answer?.choice === 'keep' && answer.confidence >= 0.5 ? 'keep' : 'ask';
-    decisions.set(branch.name, { verdict, reason: `jev ${answer?.choice ?? 'unavailable'} (${(answer?.confidence ?? 0).toFixed(2)})` });
+    const inProgress = inProgressByName.get(branch.name);
+    if (inProgress === null) {
+      decisions.set(branch.name, { verdict: 'ask', reason: `your commit ${branch.ageDays}d ago, jev unavailable` });
+      continue;
+    }
+    const verdict = inProgress >= IN_PROGRESS_THRESHOLD ? 'keep' : 'ask';
+    decisions.set(branch.name, { verdict, reason: `your commit ${branch.ageDays}d ago, jev in-progress name ${inProgress.toFixed(2)}` });
   }
 
   const groups = { safe: [], ask: [], keep: [] };
