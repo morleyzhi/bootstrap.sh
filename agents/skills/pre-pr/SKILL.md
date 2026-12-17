@@ -60,6 +60,16 @@ FINDINGS:
 (at most 5 findings, largest savings first; write "FINDINGS: none" if there are none)
 ```
 
+### Above 400 net lines: Neon reviews too
+
+When `added - deleted` from step 1 is over 400, also run Neon's correctness and simplification review while the fresh reviewer runs:
+
+```sh
+~/.claude/jev/run.sh neon.mjs review --repo <checkout> --base origin/main --head HEAD --brief <file> -o <out>
+```
+
+Run it in the background (Codex: `sandbox_permissions=require_escalated`). The brief says what the change does and asks for correctness bugs and simplifications. If it fails on input size, scope it with `--file <path prefix>` to the changed source folders, leaving out large data files such as `en.json`. Verify each Neon finding in the code before acting on it. Add its verified line savings to `TOTAL_SAVED`, and fix its verified bugs before opening or readying the PR.
+
 ## 3. Decide
 
 ```

@@ -69,10 +69,15 @@ const restoreRefs = (text) => text.replace(/keepref_[a-z]+/g, (token) => keepTok
 const USAGE = `Usage:
   neon.mjs draft  --kind pr|ticket|ui|artifact|review|other --brief FILE [--context FILE]... [--diff FILE]... -o OUT
   neon.mjs revise --kind pr|ticket|ui|artifact|review|other --draft FILE --notes FILE [--context FILE]... [--diff FILE]... -o OUT
+  neon.mjs review [--repo DIR] [--base REF] [--head REF] [--file PATH]... [--brief FILE] [--context FILE]... -o OUT
   Add --dry-run to write the redacted prompt to OUT instead of sending it.
 
 draft writes new text from a brief of facts. revise rewrites a draft from review notes.
-Every input file is checked for secrets. Briefs, drafts, notes and context are also redacted locally, except for --kind review, which sends everything unredacted; diffs are always sent unredacted.
+review finds correctness bugs. It sends every changed file whole, before and after the change, never a diff.
+  --base defaults to origin/main and is compared from its merge base. Without --head it reads the working tree.
+  --file limits the review to paths that start with PATH. Lockfiles and binary files are left out.
+  --brief says what the change does; --context adds code the change depends on, such as a helper or the file a move came from.
+Every input file is checked for secrets. Briefs, drafts, notes and context are also redacted locally, except for review and --kind review, which send everything unredacted; diffs and code files are always sent unredacted.
 A diff over 30,000 characters is read in parts first, 4 at a time: Neon turns each part into notes and writes from the notes.`;
 
 const fail = (message, code = 1) => {
@@ -82,7 +87,7 @@ const fail = (message, code = 1) => {
 
 const readFlags = () => {
   const [mode, ...rest] = process.argv.slice(2);
-  const flags = { mode, context: [], diff: [] };
+  const flags = { mode, context: [], diff: [], file: [] };
   for (let index = 0; index < rest.length; index += 2) {
     const name = rest[index].replace(/^-+/, '');
     const value = rest[index + 1];
@@ -92,7 +97,7 @@ const readFlags = () => {
       continue;
     }
     if (!value) fail(USAGE);
-    if (name === 'context' || name === 'diff') flags[name].push(value);
+    if (name === 'context' || name === 'diff' || name === 'file') flags[name].push(value);
     else flags[name === 'o' ? 'out' : name] = value;
   }
   return flags;
@@ -137,6 +142,75 @@ const SYSTEM_PROMPT = `You are Neon, the writer for a software engineer's team. 
 Follow the style guide exactly. Write only from the facts given; never invent numbers, links, names or results. Where a fact is missing, write [NEEDS: what is missing].
 Placeholders such as [GIVEN_NAME] or [EMAIL] come from redaction: keep them as they are.
 Reply with the finished text only, ready to paste, with no preamble or commentary.`;
+
+const REVIEW_SYSTEM_PROMPT = `You are Neon, a code reviewer. You get the complete version of every changed file before and after a change, not a diff.
+Report only bugs that the change adds or makes worse: wrong results, lost, leaked or half-written data, crashes. No style, naming or comment nits.
+Reply with the findings only, with no preamble.`;
+
+const REVIEW_RULES = `Rules for every finding:
+- Compare the base and new version of each file. A bug that the base version already had goes in a final section "Already there before this change", one line each.
+- Quote the exact line or lines of code the finding depends on, with the file path.
+- Before reporting, search all the files you were given for code that already prevents the failure (a helper that adds an option, a check earlier in the flow, a field kept when a document is rewritten). If you find it, drop the finding.
+- If the finding depends on code you were not given (a helper, schema or caller), do not report it as a bug. List it under "Unverified" with what you would need to see.
+- Give the concrete failure: the inputs or state, then the wrong result.
+- If there is no real bug, say "No correctness findings" and list the 3 riskiest spots you checked.`;
+
+const LOCKFILE_PATTERN = /(^|\/)(yarn\.lock|package-lock\.json|pnpm-lock\.yaml|Podfile\.lock|Gemfile\.lock)$/;
+
+const git = (repo, args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+
+const readGitFile = (repo, ref, path) => {
+  try {
+    return git(repo, ['show', `${ref}:${path}`]);
+  } catch {
+    return null;
+  }
+};
+
+const readChangedFiles = (flags) => {
+  const repo = flags.repo ?? process.cwd();
+  const mergeBase = git(repo, ['merge-base', flags.base ?? 'origin/main', flags.head ?? 'HEAD']).trim();
+  const statusLines = git(repo, ['diff', '--name-status', '-M', mergeBase, ...(flags.head ? [flags.head] : [])]).trim().split('\n').filter(Boolean);
+  const root = git(repo, ['rev-parse', '--show-toplevel']).trim();
+  const files = statusLines.map((line) => {
+    const [status, ...paths] = line.split('\t');
+    const path = paths[paths.length - 1];
+    const basePath = paths[0];
+    const isDeleted = status === 'D';
+    const isAdded = status === 'A';
+    const base = isAdded ? null : readGitFile(repo, mergeBase, basePath);
+    let head = null;
+    if (!isDeleted) head = flags.head ? readGitFile(repo, flags.head, path) : readFileSync(join(root, path), 'utf8');
+    return { status, path, basePath, base, head };
+  });
+  const kept = files.filter(({ path, basePath, base, head }) => {
+    if (flags.file.length && !flags.file.some((prefix) => path.startsWith(prefix) || basePath.startsWith(prefix))) return false;
+    if (LOCKFILE_PATTERN.test(path)) return false;
+    return ![base, head].some((text) => text?.includes('\0'));
+  });
+  if (!kept.length) fail('neon: no changed text files to review');
+  kept.forEach(({ path, base, head }) => {
+    const secret = SECRET_PATTERNS.find((pattern) => [base, head].some((text) => text && pattern.test(text)));
+    if (secret) fail(`neon: ${path} looks like it holds a secret (${secret}). Leave it out with --file and run again.`);
+  });
+  return kept;
+};
+
+const describeFile = ({ status, path, basePath, base, head }) => {
+  const renamed = basePath !== path ? ` (moved from ${basePath})` : '';
+  const baseText = base === null ? 'Base version: none, this file is new.' : `Base version of ${basePath}:\n\`\`\`\n${base}\n\`\`\``;
+  const headText = head === null ? 'New version: none, this change deletes the file.' : `New version of ${path}:\n\`\`\`\n${head}\n\`\`\``;
+  return `File ${path}${renamed}, git status ${status}\n\n${baseText}\n\n${headText}`;
+};
+
+const buildReviewPrompt = ({ inputs }) => {
+  const rules = readFileSync(AGENT_RULES, 'utf8');
+  const parts = [REVIEW_RULES, readSection(rules, '## Pull request review comments')];
+  if (inputs.brief) parts.push(`What the change does:\n${inputs.brief}`);
+  inputs.context.forEach((text, index) => parts.push(`Context ${index + 1} (code the change depends on, not changed):\n${text}`));
+  inputs.files.forEach((file) => parts.push(describeFile(file)));
+  return parts.filter(Boolean).join('\n\n=====\n\n');
+};
 
 const DIFF_PART_CHARS = 30000;
 const PARALLEL_PARTS = 4;
@@ -289,25 +363,29 @@ const main = async () => {
   const flags = readFlags();
   const isDraft = flags.mode === 'draft' && flags.brief;
   const isRevise = flags.mode === 'revise' && flags.draft && flags.notes;
-  if (!(isDraft || isRevise) || !flags.out || !STYLE_SKILLS[flags.kind]) fail(USAGE);
+  const isReview = flags.mode === 'review';
+  if (!(isDraft || isRevise || isReview) || !flags.out) fail(USAGE);
+  if (!isReview && !STYLE_SKILLS[flags.kind]) fail(USAGE);
   if (existsSync(flags.out)) fail(`neon: ${flags.out} already exists; pick a new output path`);
   const workDir = mkdtempSync(join(tmpdir(), 'neon-'));
-  const isUnredacted = flags.kind === 'review';
+  const isUnredacted = isReview || flags.kind === 'review';
   const readInput = (path, label) => (isUnredacted ? readWithoutSecrets(path) : redactFile(path, workDir, label));
   try {
     const inputs = {
-      brief: isDraft ? readInput(flags.brief, 'brief') : null,
+      brief: flags.brief ? readInput(flags.brief, 'brief') : null,
       draft: isRevise ? readInput(flags.draft, 'draft') : null,
       notes: isRevise ? readInput(flags.notes, 'notes') : null,
       context: flags.context.map((path, index) => readInput(path, `context-${index}`)),
       diff: flags.diff.map(readWithoutSecrets),
+      files: isReview ? readChangedFiles(flags) : [],
     };
     const diffChars = inputs.diff.reduce((total, text) => total + text.length, 0);
     const diffParts = diffChars > DIFF_PART_CHARS ? splitDiffs(inputs.diff, DIFF_PART_CHARS) : [];
     const diffNotesPrompts = diffParts.map((part, index) => buildDiffNotesPrompt({ inputs, part, index, count: diffParts.length }));
     if (flags['dry-run']) {
       const notesPlaceholder = diffParts.length ? diffParts.map((_, index) => `[notes from part ${index + 1}]`) : null;
-      const prompts = [...diffNotesPrompts.map((prompt, index) => `##### Diff part ${index + 1} of ${diffParts.length}\n\n${prompt}`), buildUserPrompt({ flags, inputs, diffNotes: notesPlaceholder })];
+      const finalPrompt = isReview ? buildReviewPrompt({ inputs }) : buildUserPrompt({ flags, inputs, diffNotes: notesPlaceholder });
+      const prompts = [...diffNotesPrompts.map((prompt, index) => `##### Diff part ${index + 1} of ${diffParts.length}\n\n${prompt}`), finalPrompt];
       writeFileSync(flags.out, prompts.join('\n\n#####\n\n'));
       process.stdout.write(`${flags.out} (dry run: the ${prompts.length} prompts Neon would get, nothing sent)\n`);
       return;
@@ -318,7 +396,9 @@ const main = async () => {
           callNeon({ systemPrompt: DIFF_NOTES_SYSTEM_PROMPT, userPrompt, label: `diff part ${index + 1} of ${diffParts.length}` }),
         )
       : null;
-    const text = await callNeon({ systemPrompt: SYSTEM_PROMPT, userPrompt: buildUserPrompt({ flags, inputs, diffNotes }) });
+    const userPrompt = isReview ? buildReviewPrompt({ inputs }) : buildUserPrompt({ flags, inputs, diffNotes });
+    if (isReview) process.stderr.write(`neon: reviewing ${inputs.files.length} files, ${userPrompt.length} characters\n`);
+    const text = await callNeon({ systemPrompt: isReview ? REVIEW_SYSTEM_PROMPT : SYSTEM_PROMPT, userPrompt });
     writeFileSync(flags.out, `${text}\n`);
     const sha = createHash('sha256').update(text).digest('hex');
     appendFileSync(LOG_PATH, `${JSON.stringify({ at: new Date().toISOString(), mode: flags.mode, kind: flags.kind, out: flags.out, sha, text })}\n`);
