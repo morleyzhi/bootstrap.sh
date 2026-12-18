@@ -12,6 +12,7 @@ Use Git and GitHub directly. Do not use Jev or `~/.claude/jev/run.sh` for this w
 - Refresh remote refs without deleting remote branches. Inventory local branches and worktrees with Git.
 - Read worktree status concurrently. Check staged, unstaged, untracked, and ignored files before declaring a worktree safe to remove.
 - Use GitHub PR status and the PR's head commit to recognize squash merges. A merged PR with the same branch name alone does not prove the local commits are preserved.
+- KEEP every worktree listed in `~/.claude/cos/camber/stacks.json` (the warm web worktree defaults to `~/projects/_worktrees/mz-warm-web`) and its branch, whatever else the inventory says. Warm stacks serve from them.
 - Show SAFE, ASK, and KEEP groups with branch names, worktree paths, and reasons.
 - SAFE: all local commits are in main or in a merged PR's head history; no uncommitted work is lost. Preserve unique ignored files such as local environment files before removal. Dependencies, caches, build output, and duplicate environment files do not need preservation.
 - ASK: uncommitted work, closed unmerged PRs, extra local commits, or insufficient evidence that work is preserved.
