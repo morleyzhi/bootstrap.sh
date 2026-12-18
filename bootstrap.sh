@@ -117,6 +117,10 @@ mkdir -p ~/.claude/skills ~/.codex/skills
 link agents/AGENTS.md ~/.claude/CLAUDE.md
 link agents/AGENTS.md ~/.codex/AGENTS.md
 link agents/jev ~/.claude/jev
+mkdir -p ~/.local/bin
+for tool in agents/bin/*; do
+	link "$tool" ~/.local/bin/"${tool##*/}"
+done
 for skill in agents/skills/*/; do
 	skill=${skill%/}
 	link "$skill" ~/.claude/skills/"${skill##*/}"

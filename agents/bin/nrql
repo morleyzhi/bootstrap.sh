@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run one read-only NRQL query against New Relic account 8569543 and print the results as JSON.
+set -euo pipefail
+
+if [[ $# -lt 1 || $1 == -h || $1 == --help ]]; then
+	echo "usage: nrql '<NRQL query>'   e.g. nrql 'SELECT count(*) FROM Transaction SINCE 10 minutes ago'" >&2
+	exit 64
+fi
+
+env_file="$HOME/Projects/pg/packages/backend/.env"
+key=$(grep '^NEW_RELIC_USER_API_KEY=' "$env_file" 2>/dev/null | cut -d= -f2- | tr -d "\"'")
+if [[ -z $key ]]; then
+	echo "nrql: NEW_RELIC_USER_API_KEY not found in $env_file" >&2
+	exit 2
+fi
+
+response=$(jq -n --arg q "$*" \
+	'{query: "query($q: Nrql!) { actor { account(id: 8569543) { nrql(query: $q, timeout: 60) { results } } } }", variables: {q: $q}}' |
+	curl -sS https://api.newrelic.com/graphql -H "API-Key: $key" -H 'Content-Type: application/json' -d @-)
+
+if jq -e '.errors' <<<"$response" >/dev/null; then
+	jq -c '.errors' <<<"$response" >&2
+	exit 1
+fi
+jq -c '.data.actor.account.nrql.results' <<<"$response"

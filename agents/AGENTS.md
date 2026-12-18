@@ -163,6 +163,10 @@ Scripts in `~/.claude/jev/` call Jev (TypeSafe, through OpenRouter) for small ju
 
 Run every `~/.claude/jev/run.sh` command with `sandbox_permissions=require_escalated`. Never retry it inside the sandbox.
 
+# New Relic
+
+Query New Relic with `nrql '<NRQL>'` (on PATH via `~/.local/bin`). It runs one read-only query on account 8569543 with the key in pg's `packages/backend/.env` and prints the results as JSON; errors go to stderr with exit 1. Never use the claude.ai New Relic MCP.
+
 # Memory
 
 Memories live in the local Postgres database `claude_memory`. Save and look them up with `~/.claude/memory-db/mem`, never by writing files under `~/.claude/projects/*/memory/`.
