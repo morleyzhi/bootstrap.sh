@@ -110,6 +110,8 @@ Applies to PR descriptions, release notes, Slack drafts, tickets, and anything e
 
 Claude never writes prose itself. Neon (Gemini 4 Neon over OpenRouter) writes every UI string, PR title and description, Linear ticket, artifact, doc and Slack draft. Claude gathers the facts, checks Neon's text against them, and sends every fix back to Neon.
 
+**Paused for PR titles and descriptions:** Claude writes those itself, following the `pr-description` skill and the comms rules above, until I turn this back on. Neon still writes everything else listed here.
+
 1. Write a brief: facts only, as terse notes (what changed, numbers, links, test results, who it is for). No sentences meant for the reader.
 2. Draft: `~/.claude/jev/run.sh neon.mjs draft --kind pr|ticket|ui|artifact|other --brief <file> [--context <file>]... [--diff <file>]... -o <out>`. It adds the style rules above and the matching skill (`pr-description`, `linear-ticket`, `artifact-writing`).
 3. Review the draft for facts, links and `[NEEDS: ...]` gaps. Put each fix in a notes file and run `neon.mjs revise --kind <kind> --draft <out> --notes <file> -o <out2>`. Repeat until it is right. Never hand-edit Neon's text; the one exception is filling a redaction placeholder or `[NEEDS: ...]` with the exact value from the brief.
