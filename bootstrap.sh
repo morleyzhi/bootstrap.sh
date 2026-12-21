@@ -126,6 +126,15 @@ for skill in agents/skills/*/; do
 	link "$skill" ~/.claude/skills/"${skill##*/}"
 	link "$skill" ~/.codex/skills/"${skill##*/}"
 done
+# Skills that stay out of this public repo keep their one copy in ~/.claude/skills, and Codex gets a link to it.
+# Left out: synced (claude.ai's own), claude-model-router (Claude only), and any skill Codex already has in ~/.agents/skills.
+for skill in ~/.claude/skills/*/; do
+	skill=${skill%/}
+	name=${skill##*/}
+	[[ -L $skill || $name == synced || $name == claude-model-router || -e ~/.agents/skills/$name || ! -f $skill/SKILL.md ]] && continue
+	[[ -e ~/.codex/skills/$name && ! -L ~/.codex/skills/$name ]] && { echo_warn "~/.codex/skills/$name is a real folder; not linking it."; continue; }
+	ln -sfn "$skill" ~/.codex/skills/"$name"
+done
 
 # local-redact keeps its Python env and model inside the skill directory (gitignored)
 redact=agents/skills/local-redact
