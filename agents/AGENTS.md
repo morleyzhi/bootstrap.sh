@@ -46,7 +46,7 @@ Every PR I open, draft included, has a Linear ticket, so my work is legible in L
 
 ## Running pull request reviews
 
-1. Find the open, non-draft PRs that request my review: `gh pr list --search "review-requested:@me state:open draft:false"`. Never review a draft PR.
+1. Find the open, non-draft PRs that request my review: `gh pr list --search "review-requested:@me state:open draft:false"`. Skip drafts only in this search: when I or another agent ask for a review of a draft PR, review it.
 2. Before posting anything, list my reviews on the PR (`gh api repos/{owner}/{repo}/pulls/<n>/reviews`). If I've already reviewed it, post nothing and report findings in chat.
 3. Verify every finding in the PR's code before reporting it, including findings from subagents.
    Before calling a PR that hides an action safe, grep every caller of each gated modal or endpoint, check whether the route is already restricted, render the empty state as a read-only user, and match both halves of the endpoint's authorization (permission and user type).
